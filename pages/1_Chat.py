@@ -1,11 +1,21 @@
 import streamlit as st
 from core.auth import render_auth_sidebar
 from core.rag import generate_answer
-from core.storage import log_query
+from core.storage import log_query, save_feedback, load_tickets, create_ticket
+from core.ticket_ai import (
+    should_auto_create_ticket,
+    fast_classify_ticket,
+    extract_device_info,
+    find_similar_ticket,
+    generate_ai_solution,
+)
 from core.voice import text_to_speech, speech_to_text
 
 st.set_page_config(page_title="AI Chat — Raji Assistant", page_icon="💬", layout="wide")
 render_auth_sidebar()
+
+if "chat_history" not in st.session_state:
+    st.session_state["chat_history"] = []
 
 with st.sidebar:
     st.divider()
@@ -14,11 +24,6 @@ with st.sidebar:
 
 st.title("💬 Raji AI Chat Assistant")
 st.caption("Ask about weapons, lore, bosses, puzzles, or troubleshooting.")
-
-if "chat_history" not in st.session_state:
-    st.session_state["chat_history"] = []
-if "audio_key" not in st.session_state:
-    st.session_state["audio_key"] = 0
 
 # Render existing messages
 for idx, msg in enumerate(st.session_state["chat_history"]):
@@ -29,23 +34,41 @@ for idx, msg in enumerate(st.session_state["chat_history"]):
         if msg["role"] == "assistant" and msg.get("sources"):
             st.caption(f"Sources: {', '.join(msg['sources'])}")
         if msg["role"] == "assistant" and msg.get("user_query"):
-            if st.button("🎫 Didn't help? Open Support Ticket", key=f"escalate_{idx}"):
-                st.session_state["ticket_prefill_subject"] = msg["user_query"]
-                st.switch_page("pages/5_Contact_Support.py")
+            if msg.get("feedback"):
+                st.caption(f"Feedback recorded: {'👍 Helpful' if msg['feedback'] == 'up' else '👎 Needs improvement'}")
+            else:
+                c1, c2, c3 = st.columns([1, 1, 4])
+                with c1:
+                    if st.button("👍", key=f"fb_up_{idx}", help="Helpful"):
+                        save_feedback(msg["user_query"], msg["content"], "up")
+                        st.session_state["chat_history"][idx]["feedback"] = "up"
+                        st.rerun()
+                with c2:
+                    if st.button("👎", key=f"fb_down_{idx}", help="Not helpful"):
+                        save_feedback(msg["user_query"], msg["content"], "down")
+                        st.session_state["chat_history"][idx]["feedback"] = "down"
+                        st.rerun()
+                with c3:
+                    if st.button("🎫 Didn't help? Open Support Ticket", key=f"escalate_{idx}"):
+                        st.session_state["ticket_prefill_subject"] = msg["user_query"]
+                        st.switch_page("pages/5_Contact_Support.py")
 
-# Voice input with auto-reset key
-voice_clip = st.audio_input("🎤 Or ask with your voice", key=f"voice_input_{st.session_state['audio_key']}")
-voice_prompt = None
-if voice_clip is not None:
-    with st.spinner("Transcribing voice..."):
-        voice_prompt = speech_to_text(voice_clip.getvalue())
-    st.session_state["audio_key"] += 1  # Resets the recorder widget
-    if not voice_prompt:
-        st.warning("Couldn't understand audio. Try speaking clearly again.")
-        st.rerun()
+# Chat bar with built-in mic icon
+user_input = st.chat_input(
+    "Ask about Raji: An Ancient Epic...",
+    accept_audio=True,
+)
 
-# Chat input (text or voice)
-prompt = st.chat_input("Ask a question about Raji: An Ancient Epic...") or voice_prompt
+prompt = None
+if user_input:
+    if user_input.audio:
+        with st.spinner("Transcribing voice..."):
+            prompt = speech_to_text(user_input.audio.getvalue())
+        if not prompt:
+            st.warning("Couldn't understand audio. Try speaking clearly again.")
+    elif user_input.text:
+        prompt = user_input.text
+
 if prompt:
     st.session_state["chat_history"].append({"role": "user", "content": prompt})
     with st.chat_message("user"):
@@ -55,11 +78,43 @@ if prompt:
         with st.spinner("Searching knowledge base..."):
             result = generate_answer(prompt)
             final_answer = result["answer"]
-            audio_bytes = text_to_speech(final_answer, lang="en") if enable_tts else None
+
+            if should_auto_create_ticket(prompt):
+                category, priority = fast_classify_ticket(prompt)
+                device = extract_device_info(prompt)
+                similar = find_similar_ticket(prompt, load_tickets())
+                ai_fix, confidence = generate_ai_solution(prompt, similar)
+
+                user_email = st.session_state.get("user_email", "guest@raji.local")
+                ticket = create_ticket(
+                    user_email=user_email,
+                    category=category,
+                    subject=prompt[:80],
+                    description=prompt,
+                    extra_fields={"source": "AI Chat Auto-Ticket"},
+                    priority=priority,
+                    device=device,
+                    ai_suggestion=ai_fix,
+                    confidence=confidence,
+                    similar_ticket=similar,
+                )
+
+                final_answer += (
+                    f"\n\n---\n"
+                    f"🎫 **Auto-Ticket Created:** `{ticket['ticket_id']}`\n"
+                    f"- **Category:** {category} | **Priority:** {priority} | **Device:** {device}\n"
+                    f"- **🤖 Suggested Fix:** {ai_fix}\n"
+                    f"- **📊 Confidence:** {confidence}"
+                )
 
         st.markdown(final_answer)
-        if audio_bytes:
-            st.audio(audio_bytes, format="audio/mp3")
+
+        audio_bytes = None
+        if enable_tts:
+            with st.spinner("Generating audio..."):
+                audio_bytes = text_to_speech(final_answer, lang="en")
+            if audio_bytes:
+                st.audio(audio_bytes, format="audio/mp3")
 
         sources = sorted({m["source"] for m in result["matches"]})
         if sources:

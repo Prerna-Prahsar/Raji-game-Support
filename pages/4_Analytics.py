@@ -66,3 +66,34 @@ else:
         st.metric("Mean Cosine Similarity", f"{q_df['score'].mean():.3f}")
 
     st.dataframe(q_df.iloc[::-1], use_container_width=True, hide_index=True)
+    st.divider()
+st.subheader("🎫 Ticket Triage & Export")
+tickets = load_tickets()
+if not tickets:
+    st.info("No support tickets yet.")
+else:
+    t_df = pd.DataFrame(tickets)
+    c1, c2, c3 = st.columns(3)
+    cat_f = c1.selectbox("Category", ["All"] + sorted(t_df["category"].dropna().unique().tolist()))
+    pri_f = c2.selectbox("Priority", ["All"] + sorted(t_df["priority"].dropna().unique().tolist()))
+    sta_f = c3.selectbox("Status", ["All"] + sorted(t_df["status"].dropna().unique().tolist()))
+
+    filtered = t_df.copy()
+    if cat_f != "All":
+        filtered = filtered[filtered["category"] == cat_f]
+    if pri_f != "All":
+        filtered = filtered[filtered["priority"] == pri_f]
+    if sta_f != "All":
+        filtered = filtered[filtered["status"] == sta_f]
+
+    display_cols = [c for c in ["ticket_id", "category", "priority", "status", "device", "confidence", "subject", "created_at"] if c in filtered.columns]
+    st.dataframe(filtered[display_cols].iloc[::-1], use_container_width=True, hide_index=True)
+
+    st.bar_chart(t_df["category"].value_counts())
+
+    st.download_button(
+        "📥 Export Filtered Tickets (CSV)",
+        data=filtered[display_cols].to_csv(index=False).encode("utf-8"),
+        file_name="raji_tickets_export.csv",
+        mime="text/csv",
+    )
