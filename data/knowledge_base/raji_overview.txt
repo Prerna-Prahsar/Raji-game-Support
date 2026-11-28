@@ -1,0 +1,16 @@
+Raji: An Ancient Epic is an action-adventure game set in ancient India, developed by Nodding Heads Games.
+The player controls Raji, a young girl chosen by the gods Durga and Vishnu to stand against a demonic invasion led by Mahabalasura and rescue her younger brother, Golu.
+
+Weapons and Powers:
+- Trishul: Gifted by Goddess Durga. A versatile polearm with strong melee combos and lightning-based elemental attacks.
+- Sharanga Bow: Gifted by Lord Vishnu. Used for ranged combat and hitting distant targets or flying demons.
+- Sudarshana Chakra: A spinning disc weapon effective against groups of enemies.
+- Sword and Shield (Nandaka): Balanced close-quarters combat with blocking capabilities.
+
+Gameplay & Puzzles:
+- Mandala Puzzles: Players rotate concentric rings to align sacred patterns and unlock doors or bridges.
+- Wall-Running & Acrobatics: Raji can run across walls, vault over pillars, and use columns for spinning attacks.
+
+Troubleshooting:
+- If the game crashes on PC, update your GPU drivers and verify game files on Steam or Epic Games.
+- If a controller is not detected, enable Steam Input in Steam settings and restart the game.

@@ -1,0 +1,7 @@
+streamlit
+scikit-learn
+groq
+pypdf
+python-docx
+deep-translator
+pandas
