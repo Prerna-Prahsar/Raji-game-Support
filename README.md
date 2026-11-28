@@ -105,8 +105,130 @@ The application follows a retrieval-augmented generation (RAG) workflow:
               |                       |
          👍/👎 Feedback       🎫 Escalate to Ticket
          (feedback.json)         (tickets.json)
+```
 
-         ## 👩‍💻 Developer
+---
+
+## 📂 Project Structure
+
+```text
+Raji-game-Support/
+│
+├── Home.py
+├── README.md
+├── requirements.txt
+├── .gitignore
+│
+├── .streamlit/
+│   └── secrets.toml              # Excluded from Git
+│
+├── core/
+│   ├── auth.py                   # Guest/Admin login & sidebar navigation
+│   ├── rag.py                    # TF-IDF indexing, retrieval, Groq LLM & fallback
+│   ├── storage.py                # JSON persistence for tickets, logs & feedback
+│   ├── theme.py                  # Dark & Light theme CSS switcher
+│   └── voice.py                  # Speech-to-Text & Text-to-Speech utilities
+│
+├── data/
+│   ├── knowledge_base/           # Uploaded TXT/PDF/DOCX game guides
+│   ├── uploads/tickets/          # Player ticket attachments
+│   └── store/                    # tickets.json, query_logs.json, feedback.json, rag_index.pkl
+│
+└── pages/
+    ├── 1_Chat.py
+    ├── 2_Knowledge_Base.py
+    ├── 3_Semantic_Search.py
+    ├── 4_Analytics.py
+    └── 5_Contact_Support.py
+```
+
+---
+
+## ⚙️ Installation and Setup
+
+### Prerequisites
+- Python 3.10 or later
+- Git
+- Groq API key
+
+### 1. Clone the repository
+```powershell
+git clone https://github.com/Prerna-Prahsar/Raji-game-Support.git
+cd Raji-game-Support
+```
+
+### 2. Create and activate a virtual environment
+```powershell
+python -m venv venv
+```
+- **Windows PowerShell:** `.\venv\Scripts\Activate.ps1`
+- **Windows CMD:** `venv\Scripts\activate.bat`
+- **Mac/Linux:** `source venv/bin/activate`
+
+### 3. Install dependencies
+```powershell
+pip install -r requirements.txt
+```
+
+### 4. Configure the Groq API key
+Create `.streamlit/secrets.toml` in the project root:
+```toml
+GROQ_API_KEY = "your_groq_api_key_here"
+```
+> **Security Note:** Never commit `.streamlit/secrets.toml` to GitHub. Keep it listed in `.gitignore`.
+
+### 5. Run the application
+```powershell
+streamlit run Home.py
+```
+Open `http://localhost:8501` in your browser.
+
+---
+
+## 🔍 Core Application Modules
+
+| Module | Responsibility |
+| :--- | :--- |
+| `Home.py` | Main entry point and landing overview |
+| `core/rag.py` | TF-IDF indexing, retrieval, Groq API integration, and offline fallback |
+| `core/auth.py` | Role-based authentication (Guest/Player vs. Admin) and sidebar |
+| `core/storage.py` | Local JSON persistence for tickets, query analytics, and user feedback |
+| `core/theme.py` | Dark and Light mode CSS customization |
+| `core/voice.py` | Speech-to-Text (`SpeechRecognition`) and Text-to-Speech (`gTTS`) |
+
+---
+
+## 🎯 Project Objectives
+
+- Develop an intelligent, domain-specific AI assistant for *Raji: An Ancient Epic*.
+- Apply NLP and information retrieval (TF-IDF + Cosine Similarity) to ground LLM responses in verified game guides.
+- Provide seamless escalation from AI chat to a Discord-style player support ticket system.
+- Enable administrators to manage knowledge documents, triage tickets, and monitor performance analytics.
+- Capture per-response user feedback and support voice accessibility.
+- Maintain offline-friendly fallback functionality when external APIs are unavailable.
+
+---
+
+## ⚠️ Limitations
+
+- Answer accuracy depends on the coverage and quality of uploaded knowledge base documents.
+- TF-IDF relies on lexical matching and may miss some deep semantic synonyms.
+- Groq LLM generation and Google Speech/gTTS voice features require an active internet connection.
+- Local JSON storage is designed for demos and small-scale deployments rather than high-concurrency production traffic.
+
+---
+
+## 🚀 Future Enhancements
+
+- Dense vector embeddings (FAISS / ChromaDB) for hybrid semantic + lexical retrieval.
+- Database migration (PostgreSQL / Supabase) for scalable ticket and analytics storage.
+- Local LLM support via Ollama for fully offline generative responses.
+- Automated email/Discord webhook notifications when admins reply to a ticket.
+- Multi-turn conversational memory and Hinglish query support.
+
+---
+
+## 👩‍💻 Developer
 
 **Prerna Prashar**
 - **Email:** prernaprashar7170@gmail.com
@@ -115,3 +237,9 @@ The application follows a retrieval-augmented generation (RAG) workflow:
 - **Department:** Computer Science and Engineering (AIML)
 - **Institution:** Haldia Institute of Technology
 - **Academic Year:** 2025–2026
+
+---
+
+## 📄 License
+
+Developed for educational, academic, and portfolio purposes.
